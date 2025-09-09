@@ -1,21 +1,49 @@
 <odoo>
-  <!-- Vlož QR do faktúry (poľahky upravíš umiestnenie) -->
-  <template id="report_invoice_document_bysquare"
-            inherit_id="account.report_invoice_document">
-    <xpath expr="//div[@id='qrcode']" position="inside">
-      <t t-if="o.company_id.bysquare_enable and o.bysquare_qr">
-        <div class="qrcode me-3" id="bysquare_qrcode">
-          <p class="position-relative mb-0">
-            <img t-att-src="'data:image/png;base64,%s' % (o.bysquare_qr.decode('utf-8') if isinstance(o.bysquare_qr, bytes) else o.bysquare_qr)"
-                 style="max-height:200px; max-width:200px;"/>
-          </p>
-          <div class="d-inline text-muted lh-sm fst-italic">
-            <p>
-              Alebo naskenujte Pay by Square QR kód<br/>pre platbu cez mobilnú aplikáciu
-            </p>
-          </div>
-        </div>
-      </t>
-    </xpath>
-  </template>
+    <template id="report_invoice_document_bysquare" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@id='qrcode']" position="replace">
+            <!-- QR kód pre platbu -->
+            <t t-set="show_qr" t-value="o.display_qr_code and o.amount_residual > 0"/>
+            <t t-set="customer_bank" t-value="o.partner_id.bank_ids and o.partner_id.bank_ids[0]"/>
+            <t t-set="iban" t-value="customer_bank and customer_bank.sanitized_acc_number"/>
+            <t t-set="bank_code" t-value="iban and iban[4:8]"/>
+            <t t-set="supported_bank_codes" t-value="['0200', '6500']"/>  <!-- VUB: 0200, Postova: 6500 -->
+            <t t-set="use_bysquare" t-value="bank_code and bank_code in supported_bank_codes"/>
+            <!-- <t t-if="customer_bank">
+                <t t-esc="'Debug: Customer IBAN=' + str(iban) + ', Bank code=' + str(bank_code) + ', Supported=' + str(use_bysquare)" />
+            </t> -->
+
+            <div t-if="not show_qr" name="qr_code_placeholder" class="oe_structure"/>
+            <div id="qrcode" class="d-flex mb-3 avoid-page-break-inside" t-else="">
+                <!-- Show BySquare QR if bank is supported -->
+                <t t-if="use_bysquare and o.company_id.bysquare_enable">
+                    <div class="qrcode me-3" id="bysquare_qrcode">
+                        <t t-if="o.bysquare_qr">
+                            <p class="position-relative mb-0">
+                                <img t-att-src="'data:image/png;base64,%s' % (o.bysquare_qr.decode('utf-8') if isinstance(o.bysquare_qr, bytes) else o.bysquare_qr)" style="width: 200px; height: 200px;"/>
+                            </p>
+                            <div class="d-inline text-muted lh-sm fst-italic">
+                                <p>
+                                    Naskenujte tento Pay by Square QR kód<br/>vo svojej bankovej aplikácii
+                                </p>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+                <!-- Show standard Odoo QR for other banks -->
+                <t t-else="">
+                    <div class="qrcode me-3" id="qrcode_image">
+                        <t t-set="qr_code_url" t-value="o._generate_qr_code(silent_errors=True)"/>
+                        <p t-if="qr_code_url" class="position-relative mb-0">
+                            <img t-att-src="qr_code_url"/>
+                        </p>
+                    </div>
+                    <div class="d-inline text-muted lh-sm fst-italic" id="qrcode_info" t-if="qr_code_url">
+                        <p>
+                            Naskenujte tento QR kód<br/>vo svojej bankovej aplikácii
+                        </p>
+                    </div>
+                </t>
+            </div>
+        </xpath>
+    </template>
 </odoo>
