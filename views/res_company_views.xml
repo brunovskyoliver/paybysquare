@@ -1,0 +1,16 @@
+<odoo>
+  <record id="view_company_form_bysquare" model="ir.ui.view">
+    <field name="name">res.company.form.bysquare</field>
+    <field name="model">res.company</field>
+    <field name="inherit_id" ref="base.view_company_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//page[@name='general_info']//group[@name='social_media']" position="after">
+        <group string="BySquare (SK)">
+          <field name="bysquare_enable"/>
+          <field name="bysquare_username"/>
+          <field name="bysquare_password" password="True"/>
+        </group>
+      </xpath>
+    </field>
+  </record>
+</odoo>

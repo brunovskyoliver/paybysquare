@@ -1,0 +1,21 @@
+<odoo>
+  <!-- Vlož QR do faktúry (poľahky upravíš umiestnenie) -->
+  <template id="report_invoice_document_bysquare"
+            inherit_id="account.report_invoice_document">
+    <xpath expr="//div[@id='qrcode']" position="inside">
+      <t t-if="o.company_id.bysquare_enable and o.bysquare_qr">
+        <div class="qrcode me-3" id="bysquare_qrcode">
+          <p class="position-relative mb-0">
+            <img t-att-src="'data:image/png;base64,%s' % (o.bysquare_qr.decode('utf-8') if isinstance(o.bysquare_qr, bytes) else o.bysquare_qr)"
+                 style="max-height:200px; max-width:200px;"/>
+          </p>
+          <div class="d-inline text-muted lh-sm fst-italic">
+            <p>
+              Alebo naskenujte Pay by Square QR kód<br/>pre platbu cez mobilnú aplikáciu
+            </p>
+          </div>
+        </div>
+      </t>
+    </xpath>
+  </template>
+</odoo>

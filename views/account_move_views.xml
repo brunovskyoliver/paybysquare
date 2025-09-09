@@ -1,0 +1,36 @@
+<odoo>
+  <record id="view_move_form_bysquare" model="ir.ui.view">
+    <field name="name">account.move.form.bysquare</field>
+    <field name="model">account.move</field>
+    <field name="inherit_id" ref="account.view_move_form"/>
+    <field name="arch" type="xml">
+      <!-- Add button to header -->
+      <button name="action_post" position="after">
+        <button name="action_generate_bysquare_qr"
+                type="object"
+                string="Generate Pay by Square"
+                class="btn-secondary"
+                invisible="not bysquare_available"
+                help="Generate a new Pay by Square QR code for this invoice"/>
+      </button>
+
+      <!-- Add BySquare tab -->
+      <xpath expr="//sheet/notebook" position="inside">
+        <page string="BySquare QR" name="bysquare"
+              invisible="not bysquare_available">
+          <group>
+            <group>
+              <field name="bysquare_qr" widget="image" class="oe_avatar"
+                     readonly="1" nolabel="1"/>
+            </group>
+            <group>
+              <field name="bysquare_available" invisible="1"/>
+              <field name="bysquare_payload" readonly="1" widget="text"
+                     placeholder="QR code payload will be shown here after generation"/>
+            </group>
+          </group>
+        </page>
+      </xpath>
+    </field>
+  </record>
+</odoo>
