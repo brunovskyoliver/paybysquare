@@ -179,20 +179,56 @@ class AccountMove(models.Model):
             raise UserError(f"Failed to generate BySquare QR code: {str(e)}")                # Request telo podľa BySquare “generateQR_v2”: BySquareXmlDocuments s CountryOptions Slovak=true a Pay blokom. :contentReference[oaicite:3]{index=3}
 
 
-    @api.depends('company_id.bysquare_enable', 'move_type', 'state')
+    def _should_generate_bysquare(self):
+        """Check if BySquare QR should be generated based on customer's bank."""
+        self.ensure_one()
+        _logger.info("Checking BySquare eligibility for invoice %s", self.name)
+        
+        if not self.partner_id.bank_ids:
+            _logger.info("No bank accounts found for partner %s", self.partner_id.name)
+            return False
+            
+        customer_bank = self.partner_id.bank_ids[0]
+        if not customer_bank.sanitized_acc_number:
+            _logger.info("No sanitized account number for bank account %s", customer_bank.acc_number)
+            return False
+            
+        bank_code = customer_bank.sanitized_acc_number[4:8]
+        supported_bank_codes = ['0200', '6500']  # VUB: 0200, Postova: 6500
+        
+        is_supported = bank_code in supported_bank_codes
+        _logger.info("Bank code check for %s: code=%s, supported=%s", 
+                    self.partner_id.name, bank_code, is_supported)
+                    
+        return is_supported
+
+    @api.depends('company_id.bysquare_enable', 'move_type', 'state', 'partner_id.bank_ids')
     def _compute_bysquare_available(self):
         """Compute whether BySquare QR is available for this invoice."""
         for move in self:
             move.bysquare_available = (
                 move.move_type in ('out_invoice', 'out_refund') and
                 move.state == 'posted' and
-                move.company_id.bysquare_enable
+                move.company_id.bysquare_enable and
+                move._should_generate_bysquare()
             )
 
     def action_post(self):
         """Override to generate BySquare QR code when posting the invoice."""
         res = super().action_post()
         for move in self:
-            if move.bysquare_available:
-                move.action_generate_bysquare_qr()
+            _logger.info("Post check for %s: type=%s, bysquare_enable=%s", 
+                        move.name, move.move_type, move.company_id.bysquare_enable)
+            
+            should_generate = (move.move_type in ('out_invoice', 'out_refund') and 
+                             move.company_id.bysquare_enable and
+                             move._should_generate_bysquare())
+            
+            _logger.info("Should generate BySquare QR for %s: %s", move.name, should_generate)
+            
+            if should_generate:
+                try:
+                    move.action_generate_bysquare_qr()
+                except Exception as e:
+                    _logger.error("Failed to generate BySquare QR for invoice %s: %s", move.name, str(e))
         return res
