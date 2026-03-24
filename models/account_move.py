@@ -130,12 +130,19 @@ class AccountMove(models.Model):
 
             self.bysquare_payload = xml_text
 
+            # Get appropriate credentials
+            username = self.company_id.bysquare_backup_account if self.company_id.bysquare_use_backup else self.company_id.bysquare_username
+            password = self.company_id.bysquare_backup_pwd if self.company_id.bysquare_use_backup else self.company_id.bysquare_password
+            
+            if not username or not password:
+                raise UserError("BySquare credentials not configured")
+                
             # Create API request body
             body = f"""<?xml version="1.0" encoding="UTF-8"?>
 <BySquareXmlDocuments xmlns:xsd="http://www.w3.org/2001/XMLSchema"
                       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-    <Username>{self.company_id.bysquare_username}</Username>
-    <Password>{self.company_id.bysquare_password}</Password>
+    <Username>{username}</Username>
+    <Password>{password}</Password>
     <CountryOptions>
         <Slovak>true</Slovak>
         <Czech>false</Czech>
@@ -159,15 +166,40 @@ class AccountMove(models.Model):
             if resp.status_code != 200:
                 raise UserError(f"BySquare API Error: {resp.text}")
 
-            # Parse response to get QR code
+            # Parse response to get QR code and remaining API calls
             content = resp.text
+            
+            # Get the QR code
             start = content.find("<PayBySquare>")
             end = content.find("</PayBySquare>")
             if start == -1 or end == -1:
                 raise UserError("Invalid response from BySquare API - missing PayBySquare element")
-                
             b64 = content[start + len("<PayBySquare>"):end].strip()
             self.bysquare_qr = b64  # It's already base64 encoded
+            
+            # Check remaining API calls
+            try:
+                remaining_start = content.find("<GenerateActionsRemaining>")
+                remaining_end = content.find("</GenerateActionsRemaining>")
+                if remaining_start != -1 and remaining_end != -1:
+                    remaining = int(content[remaining_start + len("<GenerateActionsRemaining>"):remaining_end])
+                    self.company_id.bysquare_remaining_calls = remaining
+                    
+                    # If less than 5 calls remaining, switch to backup credentials
+                    if remaining < 5 and not self.company_id.bysquare_use_backup:
+                        if self.company_id.bysquare_username2 and self.company_id.bysquare_password2:
+                            self.company_id.bysquare_use_backup = True
+                            _logger.info("Switching to backup BySquare credentials (remaining calls: %d)", remaining)
+                    
+                    # Check if we should reset to primary credentials (new month)
+                    today = fields.Date.today()
+                    if self.company_id.bysquare_use_backup and (not self.company_id.bysquare_last_reset or self.company_id.bysquare_last_reset.month != today.month):
+                        self.company_id.bysquare_use_backup = False
+                        self.company_id.bysquare_last_reset = today
+                        self.company_id.bysquare_remaining_calls = 100
+                        _logger.info("New month detected - resetting to primary BySquare credentials")
+            except Exception as e:
+                _logger.warning("Failed to parse remaining API calls: %s", str(e))
 
             return True
             
@@ -194,9 +226,9 @@ class AccountMove(models.Model):
             return False
             
         bank_code = customer_bank.sanitized_acc_number[4:8]
-        supported_bank_codes = ['0200', '6500']  # VUB: 0200, Postova: 6500
+        supported_bank_codes = ['0900', '1100']  # VUB: 0200, Postova: 6500
         
-        is_supported = bank_code in supported_bank_codes
+        is_supported = bank_code not in supported_bank_codes
         _logger.info("Bank code check for %s: code=%s, supported=%s", 
                     self.partner_id.name, bank_code, is_supported)
                     

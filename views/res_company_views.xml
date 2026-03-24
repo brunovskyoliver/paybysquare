@@ -5,10 +5,21 @@
     <field name="inherit_id" ref="base.view_company_form"/>
     <field name="arch" type="xml">
       <xpath expr="//page[@name='general_info']//group[@name='social_media']" position="after">
-        <group string="BySquare (SK)">
-          <field name="bysquare_enable"/>
-          <field name="bysquare_username"/>
-          <field name="bysquare_password" password="True"/>
+        <group string="BySquare (SK)" name="bysquare_settings">
+          <group string="General">
+            <field name="bysquare_enable"/>
+            <field name="bysquare_remaining_calls" readonly="1"/>
+            <field name="bysquare_last_reset" readonly="1"/>
+            <field name="bysquare_use_backup" readonly="1"/>
+          </group>
+          <group string="Primary Account">
+            <field name="bysquare_username" placeholder="Primary Username"/>
+            <field name="bysquare_password" password="True" placeholder="Primary Password"/>
+          </group>
+          <group string="Backup Account (for API limit)">
+            <field name="bysquare_backup_account" placeholder="Backup Username"/>
+            <field name="bysquare_backup_pwd" password="True" placeholder="Backup Password"/>
+          </group>
         </group>
       </xpath>
     </field>

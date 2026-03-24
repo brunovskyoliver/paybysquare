@@ -6,8 +6,8 @@
             <t t-set="customer_bank" t-value="o.partner_id.bank_ids and o.partner_id.bank_ids[0]"/>
             <t t-set="iban" t-value="customer_bank and customer_bank.sanitized_acc_number"/>
             <t t-set="bank_code" t-value="iban and iban[4:8]"/>
-            <t t-set="supported_bank_codes" t-value="['0200', '6500']"/>  <!-- VUB: 0200, Postova: 6500 -->
-            <t t-set="use_bysquare" t-value="bank_code and bank_code in supported_bank_codes"/>
+            <t t-set="supported_bank_codes" t-value="['0900', '1100']"/>  <!-- VUB: 0200, Postova: 6500 -->
+            <t t-set="use_bysquare" t-value="bank_code and bank_code not in supported_bank_codes"/>
             <!-- <t t-if="customer_bank">
                 <t t-esc="'Debug: Customer IBAN=' + str(iban) + ', Bank code=' + str(bank_code) + ', Supported=' + str(use_bysquare)" />
             </t> -->

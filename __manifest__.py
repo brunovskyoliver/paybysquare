@@ -1,6 +1,6 @@
 {
     "name": "BySquare SK QR (Pay by Square) for Invoices",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "author": "NOVEM IT",
     "depends": ["account"],
     "data": [
